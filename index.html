@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Машина Тюрінга</title>
+<meta name="claude:search" content="Наочний симулятор машини Тюрінга українською. Можна запускати програми по кроках, бачити стрічку, головку й активне правило, а також писати власні правила.">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);--bg:#fff;--card:#fff;--ink:#163a2a;--mut:#4b6b5b;--line:#cde9d8;--acc:#167c4a;--hi:#d5f5c8;--desk:#e4f7ea;--paper:#fff;--pink:#1f9d5f;color-scheme:light}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:20px 16px 40px}
+h1{margin:0 0 6px;font-size:2.3rem;font-weight:800;line-height:1.1}h2{font-size:1.2rem;margin:30px 0 10px}
+p{margin:6px 0;color:var(--mut)}
+button,select,input,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+button{cursor:pointer;font-weight:600;box-shadow:0 3px 0 var(--line)}button:active{transform:translateY(3px);box-shadow:none}
+button.main{background:var(--acc);border-color:var(--acc);color:var(--card);box-shadow:0 3px 0 #0e5533}
+input[type=range]{accent-color:var(--acc);padding:0;vertical-align:middle}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0;align-items:center}
+.win{position:relative;overflow:hidden;height:152px;background:var(--desk);border-radius:20px}
+.win::after{content:"";position:absolute;left:50%;top:56px;width:66px;height:78px;margin-left:-33px;border:4px solid var(--pink);border-radius:14px;box-shadow:0 0 22px var(--pink);pointer-events:none}
+.head{position:absolute;left:50%;top:8px;transform:translateX(-50%);text-align:center;color:var(--pink);font-weight:800;line-height:1.15;white-space:nowrap}
+#tape{position:absolute;left:50%;top:64px;display:flex;margin-left:-420px;transition:transform .25s}
+.c{width:56px;height:62px;flex:none;border-right:2px dashed #b9dfc8;background:var(--paper);color:#163a2a;display:grid;place-items:center;font:700 1.8rem "JetBrains Mono",monospace}
+.c.on{background:#d5f5c8}
+#say{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;min-height:104px}
+#say b{color:var(--acc)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+table{border-collapse:collapse;width:100%}
+td,th{border-bottom:1px solid var(--line);padding:8px;text-align:center}th{color:var(--mut);font-weight:600}
+tr.on{background:var(--hi);font-weight:800}
+textarea{width:100%;height:160px;font-family:"JetBrains Mono",monospace}
+html{scroll-behavior:smooth}
+main{max-width:1100px}
+.hero{background:var(--desk);color:var(--ink);text-align:center;padding:72px 16px 0;overflow:hidden}
+.hero h1{font-size:clamp(2.8rem,10vw,6.5rem);margin:0;letter-spacing:-.02em}
+.hero p{color:var(--mut);font-size:1.2rem;max-width:36rem;margin:18px auto 30px}
+.hero a{display:inline-block;background:var(--acc);color:#fff;text-decoration:none;font-weight:800;padding:16px 32px;border-radius:99px}
+.strip{margin-top:56px;white-space:nowrap;font:700 2rem "JetBrains Mono",monospace;width:max-content;animation:go 30s linear infinite}
+.strip span{display:inline-block;width:64px;line-height:72px;background:#fffaf0;color:#163a2a;border-right:2px dashed #b9dfc8}
+@keyframes go{to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){.strip{animation:none}html{scroll-behavior:auto}}
+section{margin:56px 0;scroll-margin-top:16px}
+main h2{font-size:clamp(1.6rem,4vw,2.4rem);line-height:1.2;margin:0 0 18px}
+.grid{display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.grid>*{min-width:0}
+.part{border:1px solid var(--line);border-top:6px solid var(--pink);background:var(--card);border-radius:16px;padding:20px}
+.part h3{margin:0;font-size:1.4rem}
+footer{background:var(--desk);color:var(--mut);text-align:center;padding:40px 16px}
+</style>
+</head>
+<body>
+<header class="hero">
+<h1>Машина Тюрінга</h1>
+<p>Найпростіша модель комп’ютера: стрічка, головка й кілька правил. Подивіться, як із них народжуються обчислення.</p>
+<a href="#sim">Запустити симулятор</a>
+<div class="strip" aria-hidden="true"><span>1</span><span>0</span><span>1</span><span>1</span><span>_</span><span>0</span><span>1</span><span>1</span><span>0</span><span>+</span><span>1</span><span>1</span><span>_</span><span>1</span><span>0</span><span>1</span><span>1</span><span>_</span><span>0</span><span>1</span><span>1</span><span>0</span><span>+</span><span>1</span><span>1</span><span>_</span><span>1</span><span>0</span><span>1</span><span>1</span><span>_</span><span>0</span><span>1</span><span>1</span><span>0</span><span>+</span><span>1</span><span>1</span><span>_</span><span>1</span><span>0</span><span>1</span><span>1</span><span>_</span><span>0</span><span>1</span><span>1</span><span>0</span><span>+</span><span>1</span><span>1</span><span>_</span><span>1</span><span>0</span><span>1</span><span>1</span><span>_</span><span>0</span><span>1</span><span>1</span><span>0</span><span>+</span><span>1</span><span>1</span><span>_</span><span>1</span><span>0</span><span>1</span><span>1</span><span>_</span><span>0</span><span>1</span><span>1</span><span>0</span><span>+</span><span>1</span><span>1</span><span>_</span></div>
+</header>
+<main>
+<section class="grid">
+<div class="part"><h3>Стрічка</h3><p>Нескінченний ряд клітинок. Це пам’ять машини: тут записані вхідні дані та результат.</p></div>
+<div class="part"><h3>Головка</h3><p>Бачить лише одну клітинку. Може прочитати символ, записати новий і зсунутися.</p></div>
+<div class="part"><h3>Правила</h3><p>Це програма: для кожної пари «стан і символ» сказано, що робити далі.</p></div>
+</section>
+<section id="sim">
+<h2>Симулятор</h2>
+<div class="row">
+<select id="prog" aria-label="Програма"></select>
+<input id="inp" aria-label="Початкова стрічка" size="12">
+<button id="reset">Спочатку</button>
+</div>
+<p id="about"></p>
+<div class="win"><div class="head"><span id="state"></span><br>▼</div><div id="tape"></div></div>
+<div class="row">
+<button id="back">Назад</button>
+<button id="step" class="main">Зробити крок</button>
+<button id="run">Запустити</button>
+<label>Швидкість <input id="speed" type="range" min="1" max="10" value="3"></label>
+</div>
+<div id="say" aria-live="polite"></div>
+</section>
+<section class="grid">
+<div>
+<h2>Таблиця правил</h2>
+<div class="scroll"><table id="tab"></table></div>
+</div>
+<div>
+<h2>Власні правила</h2>
+<p>Одне правило в рядку: стан, що читаємо, що пишемо, куди (L ліворуч, R праворуч, S на місці), новий стан. Знак _ означає порожню клітинку, stop — кінець. Початковий стан береться з першого рядка.</p>
+<textarea id="code" aria-label="Правила"></textarea>
+<div class="row"><button id="apply">Застосувати правила</button></div>
+</div>
+</section>
+<section>
+<h2>Навіщо це знати</h2>
+<div class="grid">
+<div class="part"><h3>1936 рік</h3><p>Алан Тюрінг описав цю модель, щоб точно визначити, що таке алгоритм.</p></div>
+<div class="part"><h3>Універсальна машина</h3><p>Вона читає зі стрічки правила іншої машини та виконує їх. Це прообраз комп’ютера з програмою в пам’яті.</p></div>
+<div class="part"><h3>Проблема зупинки</h3><p>Не існує алгоритму, який для будь-якої програми визначить, чи вона колись зупиниться.</p></div>
+</div>
+</section>
+</main>
+<footer>Навчальний проєкт «Машина Тюрінга», розроблений студентами Харківського національного університету радіоелектроніки групи ПКН-26: Семашком Микитою та Єльмєєвою Єлизаветою</footer>
+<script>
+const P=[
+['Додати 1 до двійкового числа','1011','Спочатку йдемо в правий кінець числа, потім переносимо одиницю ліворуч, як при додаванні стовпчиком.',
+`праворуч 0 0 R праворуч
+праворуч 1 1 R праворуч
+праворуч _ _ L плюс
+плюс 1 0 L плюс
+плюс 0 1 S stop
+плюс _ 1 S stop`],
+['Інвертувати біти','10110','Змінюємо кожен 0 на 1, а кожну 1 на 0.',
+`q0 0 1 R q0
+q0 1 0 R q0
+q0 _ _ S stop`],
+['Додати палички: 111+11','111+11','Числа записані одиницями. Замінюємо плюс на 1, а потім стираємо одну зайву одиницю.',
+`іти 1 1 R іти
+іти + 1 R іти
+іти _ _ L стерти
+стерти 1 _ S stop`],
+['Це паліндром?','abba','Стираємо першу літеру й порівнюємо з останньою. Наприкінці на стрічці Y (так) або N (ні). Літери лише a та b.',
+`старт a _ R єA
+старт b _ R єB
+старт _ Y S stop
+єA a a R єA
+єA b b R єA
+єA _ _ L звіритиA
+звіритиA a _ L назад
+звіритиA b N S stop
+звіритиA _ Y S stop
+єB a a R єB
+єB b b R єB
+єB _ _ L звіритиB
+звіритиB b _ L назад
+звіритиB a N S stop
+звіритиB _ Y S stop
+назад a a L назад
+назад b b L назад
+назад _ _ R старт`],
+['Чи правильно стоять дужки?','(()())','Як працює: 1) йдемо праворуч до першої дужки «)» і закреслюємо її (X); 2) повертаємось ліворуч до найближчої «(» і теж закреслюємо; 3) повторюємо. Якщо комусь не знайшлося пари, буде N, якщо всі мають пару — Y (зліва від дужок).',
+`пошук ( ( R пошук
+пошук X X R пошук
+пошук ) X L пара
+пошук _ _ L перевірка
+пара X X L пара
+пара ( X R пошук
+пара _ N S stop
+перевірка X X L перевірка
+перевірка ( N S stop
+перевірка _ Y S stop`],
+['Порахувати літери a','abaa=','Як працює: 1) знаходимо літеру a й позначаємо її X, щоб не порахувати двічі; 2) несемо «одну паличку» в кінець, після знака =; 3) повертаємось і шукаємо наступну. Кількість паличок після = дорівнює кількості літер a.',
+`шукати a X R нести
+шукати b b R шукати
+шукати X X R шукати
+шукати = = S stop
+нести a a R нести
+нести b b R нести
+нести = = R нести
+нести 1 1 R нести
+нести _ 1 L назад
+назад 1 1 L назад
+назад = = L назад
+назад a a L назад
+назад b b L назад
+назад X X R шукати`]];
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+let rules=[],tape={},pos=0,state='',n=0,hist=[],timer=null;
+const read=i=>tape[i]||'_';
+const show=s=>s==='_'?'порожньо':'«'+esc(s)+'»';
+const find=()=>rules.findIndex(r=>r[0]===state&&r[1]===read(pos));
+function draw(msg,move=0){
+  let h='';
+  for(let i=pos-7;i<=pos+7;i++)h+=`<div class="c${i===pos?' on':''}">${read(i)==='_'?'':esc(read(i))}</div>`;
+  const t=$('tape');t.innerHTML=h;
+  t.style.transition='none';t.style.transform=`translateX(${move*56}px)`;t.offsetWidth;
+  t.style.transition='';t.style.transform='none';
+  $('state').textContent=state;
+  const k=find();
+  [...$('tab').rows].forEach((r,i)=>r.className=i-1===k?'on':'');
+  let next;
+  if(state==='stop')next='<b>Машина зупинилася.</b>';
+  else if(k<0)next='<b>Відповідного правила немає — машина зупинилася.</b>';
+  else{const[s,a,w,m,q]=rules[k];next=`Далі: у стані <b>${esc(s)}</b> бачимо ${show(a)} → пишемо ${show(w)}, ${{L:'йдемо ліворуч',R:'йдемо праворуч',S:'стоїмо на місці'}[m]}, переходимо в <b>${esc(q)}</b>.`}
+  $('say').innerHTML=`Кроків: ${n}<br>${msg?msg+'<br>':''}${next}`;
+  if(state==='stop'||k<0)stop();
+}
+function stop(){clearInterval(timer);timer=null;$('run').textContent='Запустити'}
+function step(){
+  const k=find();if(state==='stop'||k<0)return stop();
+  const[,,w,m,q]=rules[k];
+  hist.push([{...tape},pos,state]);
+  const d={L:-1,R:1,S:0}[m];
+  tape[pos]=w;pos+=d;state=q;n++;
+  draw('',d);
+  if(n>=1000){stop();$('say').innerHTML+='<br>Зроблено 1000 кроків: можливо, програма зациклилася.'}
+}
+function reset(){
+  stop();
+  const lines=$('code').value.trim().split('\n').filter(l=>l.trim()).map(l=>l.trim().split(/\s+/));
+  const bad=lines.findIndex(r=>r.length!==5||r[1].length!==1||r[2].length!==1||!'LRS'.includes(r[3])||r[3].length!==1);
+  if(bad>=0||!lines.length){rules=[];$('say').textContent='Помилка в правилах, рядок '+(bad+1)+'. Потрібно 5 частин через пробіл, наприклад: q0 0 1 R q0';return}
+  rules=lines;tape={};[...$('inp').value].forEach((c,i)=>tape[i]=c===' '?'_':c);
+  pos=0;state=rules[0][0];n=0;hist=[];
+  $('tab').innerHTML='<tr><th>Стан<th>Читаємо<th>Пишемо<th>Хід<th>Далі</tr>'+rules.map(r=>'<tr>'+r.map(x=>'<td>'+esc(x)).join('')+'</tr>').join('');
+  draw();
+}
+function load(){const p=P[$('prog').value];$('inp').value=p[1];$('about').textContent=p[2];$('code').value=p[3];reset()}
+function start(){timer=setInterval(step,1100-$('speed').value*100);$('run').textContent='Пауза'}
+P.forEach((p,i)=>$('prog').add(new Option(p[0],i)));
+$('prog').onchange=load;
+$('reset').onclick=$('apply').onclick=reset;
+$('inp').onchange=reset;
+$('step').onclick=()=>{stop();step()};
+$('back').onclick=()=>{stop();if(!hist.length)return;const old=pos;[tape,pos,state]=hist.pop();n--;draw('',pos-old)};
+$('run').onclick=()=>timer?stop():start();
+$('speed').oninput=()=>{if(timer){stop();start()}};
+load();
+</script>
+</body>
+</html>
